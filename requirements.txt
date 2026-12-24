@@ -1,0 +1,23 @@
+# Core
+finetunecheck>=2.0,<3
+transformers
+peft
+accelerate
+numpy
+pydantic>=2
+python-dotenv
+
+# Dashboard + CLI
+fastapi
+uvicorn[standard]
+typer
+
+# LLM judge (cloud + local via Ollama)
+openai
+anthropic
+httpx
+
+# Dev
+pytest
+ruff
+hatchling
