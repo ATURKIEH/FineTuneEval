@@ -8,7 +8,10 @@ version = "0.1.0"
 description = "Before/after fine-tuning evaluation (over-refusal, sycophancy, speed/cost) on top of FineTuneCheck"
 requires-python = ">=3.12"
 license = "Apache-2.0"
-dependencies = ["numpy", "pydantic>=2"]
+dependencies = ["numpy", "pydantic>=2", "typer"]
+
+[project.scripts]
+finetuneeval = "finetuneeval.cli:app"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/finetuneeval"]
@@ -16,4 +19,3 @@ packages = ["src/finetuneeval"]
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 testpaths = ["tests"]
-python_files = ["test_*.py"]  # keeps tests/smoke_test.py (loads the model) out of pytest

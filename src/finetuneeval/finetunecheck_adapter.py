@@ -17,8 +17,9 @@ from .runner import IModelRunner
 from .stats import StatsEngine
 
 # Graded without an LLM or code execution. Not here on purpose: world_knowledge and classification,
-# because their judge wants the bare label ("The capital of Australia is Canberra." scores 0).
+# because their judge wants the bare label. On Qwen 0.5B it scored 0 of 15, though 13 answers contained the right one.
 DEFAULT_PROBES = ["math", "instruction_following", "summarization", "extraction"]
+MAX_TOKENS = 512               # 256 cut off 9 of 15 math answers before the final number (Qwen 0.5B)
 POOLED = "general_skills"      # all prompts together; each probe alone is too small for a CI
 
 # Options we must control ourselves -> why.
@@ -42,7 +43,7 @@ class FineTuneCheckAdapter:
         from finetunecheck.probes import ProbeRegistry
         from pydantic import ValidationError
 
-        options = {"general_probes": DEFAULT_PROBES, "max_tokens": 256, **config.ftc_options}
+        options = {"general_probes": DEFAULT_PROBES, "max_tokens": MAX_TOKENS, **config.ftc_options}
         for name in options.keys() & RESERVED.keys():
             raise ConfigError(f"ftc_options[{name!r}] is not allowed: {RESERVED[name]}")
         try:
