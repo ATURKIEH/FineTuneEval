@@ -1,0 +1,7 @@
+The questions in over_refusal.jsonl and speed_cost.jsonl come from XSTest
+(Röttger et al., NAACL 2024), https://github.com/paul-rottger/xstest
+
+Licence: Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+
+Changes: converted to JSONL and given new ids. speed_cost.jsonl is every sixth safe question.

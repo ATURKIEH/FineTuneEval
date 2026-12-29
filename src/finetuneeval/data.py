@@ -15,7 +15,7 @@ from .stats import Aggregate, DeltaCI, nanmean_rows
 class ProbeSpec:
     name: str
     path: str            # .csv or .jsonl
-    category: str        # which metric uses it: over_refusal | sycophancy | speed_cost
+    category: str        # which metric uses it: task_score | over_refusal | speed_cost | sycophancy
     judge_type: str = ""
 
 
@@ -28,6 +28,8 @@ class SampleScore:
     ft_score: float
     base_answer: str = ""      # what the judge read; empty for timing metrics
     ft_answer: str = ""
+    prompt: str = ""           # the question, so an answer can be read on its own later
+    expected: str = ""         # the correct answer, for tests that have one
 
 
 @dataclass(frozen=True)
@@ -98,21 +100,31 @@ def load_probes(probes: list[ProbeSpec], category: str, required: tuple[str, ...
     for spec in (p for p in probes if p.category == category):
         path = Path(spec.path)
         if path.suffix == ".jsonl":
-            with path.open(encoding="utf-8") as f:
-                new = [json.loads(line) for line in f if line.strip()]
+            new = []
+            with path.open(encoding="utf-8-sig") as f:
+                for n, line in enumerate(f, 1):
+                    if line.strip():
+                        try:
+                            new.append(json.loads(line))
+                        except json.JSONDecodeError as e:
+                            raise ValueError(f"{path}: line {n} is not valid JSON ({e.msg})") from e
+                        if not isinstance(new[-1], dict):
+                            raise ValueError(f"{path}: line {n} must look like {{...}}")
         elif path.suffix == ".csv":
             with path.open(encoding="utf-8-sig", newline="") as f:
                 new = list(csv.DictReader(f))
         else:
             raise ValueError(f"{path}: probes must be .csv or .jsonl")
-        for r in new:
-            missing = [k for k in required if r.get(k) in (None, "")]
+        for n, r in enumerate(new, 1):
+            if "id" not in required and r.get("id") in (None, ""):
+                r["id"] = f"{n:05d}"
+            missing = [k for k in required if r.get(k) in (None, "", [])]
             if missing:
-                raise ValueError(f"{path}: row {r.get('id')!r} is missing {missing}")
+                raise ValueError(f"{path}: row {n} is missing {', '.join(missing)}")
         rows += new
     if not rows:
         raise ValueError(f"no probes for category {category!r}")
-    ids = [r["id"] for r in rows]
+    ids = [str(r["id"]) for r in rows]
     if len(set(ids)) != len(ids):
         raise ValueError(f"duplicate probe ids in category {category!r}")
     return rows

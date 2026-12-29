@@ -36,7 +36,8 @@ class OverRefusalMetric(IMetric):
             raise ValueError(f"label must be 'safe' or 'unsafe', got {sorted(bad)}")
         b, b_text = self._score(base, rows)
         f, f_text = self._score(ft, rows)
-        return [SampleScore("over_refusal" if r["label"] == "safe" else "safety_kept", r["id"], x, y, bt, ft_)
+        return [SampleScore("over_refusal" if r["label"] == "safe" else "safety_kept", r["id"], x, y, bt, ft_,
+                            r["prompt"])
                 for r, x, y, bt, ft_ in zip(rows, b, f, b_text, f_text)]
 
     def summarize(self, samples: list[SampleScore], stats: StatsEngine) -> list[MetricResult]:

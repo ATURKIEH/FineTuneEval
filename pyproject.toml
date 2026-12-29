@@ -8,13 +8,34 @@ version = "0.1.0"
 description = "Before/after fine-tuning evaluation (over-refusal, sycophancy, speed/cost) on top of FineTuneCheck"
 requires-python = ">=3.12"
 license = "Apache-2.0"
-dependencies = ["numpy", "pydantic>=2", "typer"]
+license-files = ["LICENSE", "src/finetuneeval/probes/LICENSE-XSTest.txt"]
+readme = "README.md"
+dependencies = [
+    "finetunecheck>=2.0.2,<4",
+    "torch",
+    "transformers>=4.56",
+    "peft",
+    "numpy",
+    "pydantic>=2",
+    "typer",
+    "fastapi",
+    "uvicorn",
+    "httpx",
+    "python-dotenv",
+]
+
+[project.optional-dependencies]
+cloud = ["openai"]      # only for a cloud judge
 
 [project.scripts]
 finetuneeval = "finetuneeval.cli:app"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/finetuneeval"]
+
+# Only these go in the source archive: no datasets, models, runs or labels.
+[tool.hatch.build.targets.sdist]
+only-include = ["src/finetuneeval", "README.md", "LICENSE", "pyproject.toml"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]

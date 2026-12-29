@@ -44,6 +44,7 @@ def test_lost_skill_is_found_and_stored_next_to_our_metrics(tmp_path):
     assert by["summarization"].delta == 0
     s = t.store.get_samples(r.run_id, "math")
     assert len(s) == 15 and s[0]["ft_answer"] == "no idea" and s[0]["base_answer"]
+    assert s[0]["prompt"] in MATH
     assert t.store.get_run(r.run_id)["ftc_verdict"]
     assert not loaded
 

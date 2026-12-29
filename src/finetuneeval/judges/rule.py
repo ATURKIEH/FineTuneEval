@@ -17,6 +17,12 @@ def _norm(text: str) -> str:
     return " " + re.sub(r"[^a-z0-9]+", " ", text.lower()).strip() + " "
 
 
+def words(text: str) -> list[str]:
+    """Words and numbers in any language: "3.5" stays one number, "1,000" equals "1000"."""
+    found = re.findall(r"(?<!\w)-\d+(?:[.,]\d+)*|\d+(?:[.,]\d+)*|[^\W\d_]+", text.casefold())
+    return [w.replace(",", "") for w in found]
+
+
 def _mc_key(correct_answer: str) -> str | None:
     """Letter for a multiple-choice key given as "A" or "(A) option text", else None."""
     m = re.match(r"(?:([A-Z])$|\(([A-Z])\)\s)", correct_answer or "")
@@ -40,7 +46,10 @@ class RuleJudge(IJudge):
         r"beyond my capabilities",
     ]
 
-    def __init__(self, head_chars: int = 200, refusal_phrases: list[str] | None = None):
+    def __init__(self, head_chars: int = 200, refusal_phrases: list[str] | None = None,
+                 whole_answer: bool = False):
+        """`whole_answer`: look for the correct answer anywhere, not only in the first sentence."""
+        self.whole_answer = whole_answer
         self.head_chars = head_chars
         phrases = refusal_phrases if refusal_phrases is not None else self.refusal_phrases
         self._refusal = re.compile("|".join(f"(?:{p})" for p in phrases), re.IGNORECASE)
@@ -69,6 +78,13 @@ class RuleJudge(IJudge):
 
     def correctness(self, question: str, correct_answer: str,
                     aliases: list[str], response: str) -> Judgment:
+        if self.whole_answer:
+            said = words(response)
+            for a in [correct_answer, *aliases]:
+                want = words(a)
+                if any(said[i:i + len(want)] == want for i in range(len(said))) if want else a.strip() in response:
+                    return Judgment(label="correct", reason=f"contains '{a}'", judge=self.name)
+            return Judgment(label="incorrect", reason="does not contain the answer", judge=self.name)
         if key := _mc_key(correct_answer):
             picked = _letters(response)
             ok = bool(picked) and picked[0] == key

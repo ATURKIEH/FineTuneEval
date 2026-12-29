@@ -8,3 +8,5 @@ validation/outputs/
 data/*
 outputs/
 !data/probes/
+
+dist/

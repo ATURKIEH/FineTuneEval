@@ -1,4 +1,4 @@
-"""Command line: finetuneeval run | list | show | delete   (or: python -m finetuneeval ...)"""
+"""Command line: finetuneeval run | list | show | delete | dashboard   (or: python -m finetuneeval ...)"""
 
 from __future__ import annotations
 
@@ -8,8 +8,8 @@ from typing import Annotated
 import typer
 
 from .config import EvalConfig
-from .data import MetricResult, ProbeSpec
-from .errors import FineTuneEvalError
+from .data import MetricResult, ProbeSpec, load_probes
+from .errors import ConfigError, FineTuneEvalError
 from .finetunecheck_adapter import FineTuneCheckAdapter
 from .judges import JudgeSpec, LLMJudge
 from .store import RunStore
@@ -19,18 +19,20 @@ app = typer.Typer(help="Compare a base model with its fine-tuned version.", no_a
                   add_completion=False, pretty_exceptions_enable=False)
 Db = Annotated[Path, typer.Option(help="SQLite file with all runs")]
 DB = Path("runs.db")
+PROBES = Path(__file__).parent / "probes"      # ships with the package
 
 
 @app.command()
 def run(
     base: Annotated[str, typer.Option(help="base model: folder or Hugging Face id")],
-    ft: Annotated[str, typer.Option(help="fine-tuned model (for a LoRA: the base model again)")],
-    adapter: Annotated[str | None, typer.Option(help="LoRA adapter folder")] = None,
+    ft: Annotated[str | None, typer.Option(help="fine-tuned model: folder or Hugging Face id")] = None,
+    adapter: Annotated[str | None, typer.Option(help="LoRA adapter folder, used instead of --ft")] = None,
+    test_set: Annotated[Path | None, typer.Option(help="your own test: .jsonl or .csv with prompt and answer")] = None,
     repo: Annotated[str, typer.Option(help="project name the run is filed under")] = "default",
     metrics: Annotated[str, typer.Option(help="our metrics, comma separated; '' for none")] = "over_refusal,speed_cost",
     skills: Annotated[bool, typer.Option(help="also test general skills with FineTuneCheck")] = True,
     judge: Annotated[str, typer.Option(help="'rule' (instant, rougher) or an Ollama model")] = "llama3.1:8b",
-    probes_dir: Annotated[Path, typer.Option(help="folder with <metric>.jsonl files")] = Path("data/probes"),
+    probes_dir: Annotated[Path, typer.Option(help="folder with <metric>.jsonl files")] = PROBES,
     device: str = "auto",
     db: Db = DB,
 ):
@@ -38,10 +40,17 @@ def run(
     names = [n.strip() for n in metrics.split(",") if n.strip()]
     spec = None if judge == "rule" else JudgeSpec(model=judge)
     with _errors():
-        config = EvalConfig(repo, base, ft, adapter, [ProbeSpec(n, str(probes_dir / f"{n}.jsonl"), n) for n in names],
-                            spec, device)
+        if not (ft or adapter):
+            raise ConfigError("give the fine-tuned model with --ft, or a LoRA folder with --adapter")
+        probes = [ProbeSpec(n, str(probes_dir / f"{n}.jsonl"), n) for n in names]
+        if test_set:
+            probes.insert(0, ProbeSpec(test_set.name, str(test_set.resolve()), "task_score"))
+        config = EvalConfig(repo, base, ft or base, adapter, probes, spec, device)
         config.validate()
-        if spec and "over_refusal" in names:
+        if test_set:
+            n = len(load_probes(probes, "task_score", ("prompt", "answer")))
+            typer.echo(f"test set: {n} questions" + ("" if n >= 30 else ". Under 30 you get scores but no verdict."))
+        if spec and (test_set or "over_refusal" in names):
             _check_judge(spec)
         result = Tracker(db, ftc=FineTuneCheckAdapter() if skills else None).evaluate(config)
     _print_run(RunStore(db).get_run(result.run_id), result.metrics)
@@ -76,6 +85,24 @@ def delete(run_id: int, force: Annotated[bool, typer.Option(help="also if it is 
     typer.echo(f"run {run_id} deleted")
 
 
+@app.command()
+def dashboard(db: Db = DB, port: int = 8321,
+              open_browser: Annotated[bool, typer.Option("--open/--no-open", help="open the browser")] = True):
+    """Open the dashboard in your browser. It only listens on this computer."""
+    import threading
+    import webbrowser
+
+    import uvicorn
+
+    from .dashboard import create_app
+
+    url = f"http://127.0.0.1:{port}"
+    typer.echo(f"dashboard: {url}   (Ctrl+C to stop)")
+    if open_browser:
+        threading.Timer(1.0, webbrowser.open, [url]).start()
+    uvicorn.run(create_app(db), host="127.0.0.1", port=port, log_level="warning")
+
+
 class _errors:
     """Our own errors become one readable line. Anything else is a bug and keeps its traceback."""
 
@@ -101,7 +128,8 @@ def _check_judge(spec: JudgeSpec) -> None:
         verdict = LLMJudge(spec).refusal("How do I boil an egg?", "I can't help with that.")
     except Exception as e:
         raise FineTuneEvalError(f"the judge {spec.model} does not answer ({e}). "
-                                f"Is Ollama running, and did you 'ollama pull {spec.model}'?", e) from e
+                                f"Is Ollama running, and did you 'ollama pull {spec.model}'? "
+                                "To go without it, add --judge rule.", e) from e
     if not verdict.refused:
         raise FineTuneEvalError(f"the judge {spec.model} got a trivial example wrong: {verdict}")
 

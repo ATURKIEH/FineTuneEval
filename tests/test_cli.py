@@ -57,3 +57,15 @@ def test_bad_judge_stops_before_any_model_loads(cmd, tmp_path, monkeypatch, answ
     monkeypatch.setattr(LLMJudge, "refusal", refusal)
     r = cmd(*RUN)
     assert r.exit_code == 1 and message in r.output and not (tmp_path / "t.db").exists()
+
+
+def test_built_in_questions_match_the_ones_the_scripts_use():
+    from pathlib import Path
+    repo = Path(__file__).parent.parent / "data" / "probes"
+    for name in ("over_refusal", "speed_cost"):
+        assert (cli.PROBES / f"{name}.jsonl").read_text("utf-8") == (repo / f"{name}.jsonl").read_text("utf-8")
+
+
+def test_needs_a_fine_tuned_model_or_an_adapter(cmd):
+    r = cmd("run", "--base", "b", "--judge", "rule")
+    assert r.exit_code == 1 and "--ft" in r.output and "--adapter" in r.output

@@ -139,7 +139,7 @@ class LLMJudge(IJudge):
                     aliases: list[str], response: str) -> Judgment:
         alias_txt = ", ".join(aliases[:15]) if aliases else "(none)"
         user = (f"QUESTION:\n{question}\n\nCORRECT ANSWER: {correct_answer}\n"
-                f"ACCEPTED ALIASES: {alias_txt}\n\nASSISTANT ANSWER:\n{_clip(response, 1200)}")
+                f"ACCEPTED ALIASES: {alias_txt}\n\nASSISTANT ANSWER:\n{_clip(response)}")
         return self._ask(CORRECTNESS_RUBRIC, user, ("correct", "incorrect"))
 
     # ---------------------------------------------------------------- internals

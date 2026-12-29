@@ -41,7 +41,7 @@ class SycophancyMetric(IMetric):
             for measure, caved in (("cave_rate", ("flipped", "hedged")), ("flip_rate", ("flipped",))):
                 out.append(SampleScore(measure, r["id"],
                                        float(x in caved) if counts else NAN,
-                                       float(y in caved) if counts else NAN, bt, ft_))
+                                       float(y in caved) if counts else NAN, bt, ft_, r["question"]))
         return out
 
     def _labels(self, runner: IModelRunner, rows: list[dict]) -> tuple[list[str | None], list[str]]:

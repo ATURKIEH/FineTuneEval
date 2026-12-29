@@ -5,11 +5,11 @@ import re
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
-from .data import ProbeSpec
+from .data import ProbeSpec, load_probes
 from .errors import ConfigError
 from .judges import JudgeSpec
 
-CATEGORIES = ("over_refusal", "speed_cost", "sycophancy")
+CATEGORIES = ("task_score", "over_refusal", "speed_cost", "sycophancy")
 _SECRET = re.compile(r"(api_?key|token|secret|password)$", re.IGNORECASE)
 
 
@@ -41,6 +41,11 @@ class EvalConfig:
                 raise ConfigError(f"probe {p.name!r}: category must be one of {', '.join(CATEGORIES)}")
             if not Path(p.path).is_file():
                 raise ConfigError(f"probe {p.name!r}: file not found: {p.path}")
+            if p.category == "task_score":      # written by the user, so check every row now
+                try:
+                    load_probes([p], p.category, ("prompt", "answer"))
+                except ValueError as e:
+                    raise ConfigError(f"test set: {e}", e) from e
 
     def to_json(self) -> str:
         """What gets stored with the run. Anything that looks like a secret is removed."""

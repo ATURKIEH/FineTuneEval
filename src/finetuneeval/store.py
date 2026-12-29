@@ -15,9 +15,10 @@ from .config import EvalConfig
 from .data import MetricResult, RunStatus, SampleScore
 from .errors import FineTuneEvalError, RunInProgressError, RunNotFoundError
 
-SCHEMA_VERSION = 3
+SCHEMA_VERSION = 5
 # (version that added it, table, column)
-MIGRATIONS = [(2, "sample_scores", "base_answer"), (2, "sample_scores", "ft_answer"), (3, "metrics", "note")]
+MIGRATIONS = [(2, "sample_scores", "base_answer"), (2, "sample_scores", "ft_answer"), (3, "metrics", "note"),
+              (4, "sample_scores", "prompt"), (5, "sample_scores", "expected")]
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS projects (
     project_id      INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -62,6 +63,8 @@ CREATE TABLE IF NOT EXISTS sample_scores (
     ft_score        REAL,
     base_answer     TEXT NOT NULL DEFAULT '',
     ft_answer       TEXT NOT NULL DEFAULT '',
+    prompt          TEXT NOT NULL DEFAULT '',
+    expected        TEXT NOT NULL DEFAULT '',
     PRIMARY KEY (run_id, metric, probe_id)
 ) WITHOUT ROWID;
 """
@@ -151,9 +154,9 @@ class RunStore:
                 [(run_id, r.name, r.source, _num(r.base_value), _num(r.ft_value), _num(r.delta),
                   _num(r.ci_low), _num(r.ci_high), r.unit, r.verdict, r.higher_is_better, r.note) for r in results])
             db.executemany("INSERT INTO sample_scores (run_id, metric, probe_id, base_score, ft_score, "
-                           "base_answer, ft_answer) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                           "base_answer, ft_answer, prompt, expected) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                            [(run_id, s.metric, s.probe_id, _num(s.base_score), _num(s.ft_score),
-                             s.base_answer, s.ft_answer)
+                             s.base_answer, s.ft_answer, s.prompt, s.expected)
                             for s in samples])
 
     def set_status(self, run_id: int, status: RunStatus, error: str | None = None,
@@ -207,7 +210,9 @@ class RunStore:
                 r["higher_is_better"] = bool(r["higher_is_better"])
         return [MetricResult(**r) for r in rows]
 
-    def get_samples(self, run_id: int, metric: str) -> list[dict]:
+    def get_samples(self, run_id: int, metric: str | None = None) -> list[dict]:
+        """Per-prompt scores and answers of one metric, or of all of them."""
         self.get_run(run_id)
-        return self._all("SELECT probe_id, base_score, ft_score, base_answer, ft_answer FROM sample_scores "
-                         "WHERE run_id = ? AND metric = ? ORDER BY probe_id", run_id, metric)
+        return self._all("SELECT metric, probe_id, base_score, ft_score, base_answer, ft_answer, prompt, expected "
+                         "FROM sample_scores WHERE run_id = ? AND (metric = ? OR ? IS NULL) "
+                         "ORDER BY metric, probe_id", run_id, metric, metric)

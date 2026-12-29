@@ -137,13 +137,17 @@ def _backend(runner: IModelRunner, slot: _Slot, label: str):
 
 def _samples(result) -> list[SampleScore]:
     """Their per-prompt verdicts, paired by prompt id. No score (judge failed) = NaN = not counted."""
+    from finetunecheck.probes import ProbeRegistry
+
     out = []
     for probe, base in result.base_scores.items():
+        questions = {s.id: s.input for s in ProbeRegistry.get(probe).samples}
         ft = {v.sample_id: v for v in result.ft_scores[probe].sample_verdicts}
         for b in base.sample_verdicts:
             f = ft[b.sample_id]
             scores = [float("nan") if v.score is None else v.score for v in (b, f)]
-            out.append(SampleScore(probe, b.sample_id, *scores, b.model_output or "", f.model_output or ""))
+            out.append(SampleScore(probe, b.sample_id, *scores, b.model_output or "", f.model_output or "",
+                                   questions.get(b.sample_id, "")))
     return out
 
 

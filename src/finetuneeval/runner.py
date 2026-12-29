@@ -63,6 +63,8 @@ class HFRunner(IModelRunner):
         self.torch = torch
         self.dev = ("cuda" if torch.cuda.is_available() else "cpu") if self.device == "auto" else self.device
         self.tok = AutoTokenizer.from_pretrained(self.model_path)
+        if not self.tok.chat_template:
+            raise ValueError(f"{self.model_path} has no chat template. Use the instruct/chat version of the model.")
         self.tok.padding_side = "left"          # needed to batch a decoder-only model
         if self.tok.pad_token is None:
             self.tok.pad_token = self.tok.eos_token

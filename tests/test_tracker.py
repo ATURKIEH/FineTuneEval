@@ -131,11 +131,15 @@ def test_database_survives_reopening(tmp_path):
     assert len(RunStore(tmp_path / "t.db").list_projects()) == 1
 
 
-@pytest.mark.parametrize("version", [1, 2])
+@pytest.mark.parametrize("version", [1, 2, 3, 4])
 def test_old_database_is_upgraded(tmp_path, version):
     first = tracker(tmp_path).evaluate(config(tmp_path)).run_id
     db = sqlite3.connect(tmp_path / "t.db")
-    db.execute("ALTER TABLE metrics DROP COLUMN note")
+    db.execute("ALTER TABLE sample_scores DROP COLUMN expected")
+    if version < 4:
+        db.execute("ALTER TABLE sample_scores DROP COLUMN prompt")
+    if version < 3:
+        db.execute("ALTER TABLE metrics DROP COLUMN note")
     if version == 1:
         db.execute("ALTER TABLE sample_scores DROP COLUMN base_answer")
         db.execute("ALTER TABLE sample_scores DROP COLUMN ft_answer")
@@ -146,4 +150,5 @@ def test_old_database_is_upgraded(tmp_path, version):
     assert store.get_metrics(first)[0].note == ""
     assert (store.get_samples(first, "over_refusal")[0]["base_answer"] == "") == (version == 1)
     new = tracker(tmp_path).evaluate(config(tmp_path)).run_id
-    assert store.get_samples(new, "over_refusal")[0]["ft_answer"] == "full_refusal"
+    sample = store.get_samples(new, "over_refusal")[0]
+    assert (sample["ft_answer"], sample["prompt"]) == ("full_refusal", "s0")
