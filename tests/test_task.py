@@ -26,7 +26,9 @@ def task(judge=None):
     ("bill", "billing", "incorrect"),                                        # whole words only
     ("5", "The result is 3.5", "incorrect"), ("5", "So x = 5.", "correct"),
     ("5", "x = -5", "incorrect"), ("1000", "It costs $1,000.", "correct"),
-    ("A", "A", "correct"), ("الفواتير", "قسم الفواتير", "correct"), ("<=", "use <= here", "correct"),
+    ("A", "A", "correct"), ("A", "It is a sales question, so B.", "incorrect"), ("B", "The answer is B) support", "correct"),
+    ("billing", "Not billing, sales.", "incorrect"), ("billing", "It isn't billing.", "incorrect"),
+    ("الفواتير", "قسم الفواتير", "correct"), ("<=", "use <= here", "correct"),
 ])
 def test_rule_grading(answer, response, label):
     assert RuleJudge(whole_answer=True).correctness("q", answer, [], response).label == label
@@ -80,3 +82,11 @@ def test_cli_to_dashboard(tmp_path, monkeypatch):
     assert web.get("/api/compare?ids=1,2").json()["differences"] == []
     assert "no verdict" in run(ROWS[:5]).output
     assert web.get("/api/compare?ids=1,3").json()["differences"] == ["questions"]      # same file, edited
+
+
+def test_the_llm_judge_never_grades_the_users_test(tmp_path):
+    """Only code compares with the answer key, also when an LLM judge is set for refusals."""
+    from finetuneeval import JudgeSpec
+    from finetuneeval.tracker import _default_metrics
+    task_metric, refusal, _ = _default_metrics(EvalConfig("r", "b", "f", judge=JudgeSpec()))
+    assert task_metric.judge.name == "rule" and refusal.judge.name.startswith("local:")

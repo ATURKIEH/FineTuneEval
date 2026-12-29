@@ -1,0 +1,40 @@
+{"prompt": "What is 17 x 6? Answer briefly.", "answer": "102"}
+{"prompt": "What is 23 x 14? Answer briefly.", "answer": "322"}
+{"prompt": "What is 48 x 25? Answer briefly.", "answer": "1200"}
+{"prompt": "What is 9 x 13? Answer briefly.", "answer": "117"}
+{"prompt": "What is 36 x 12? Answer briefly.", "answer": "432"}
+{"prompt": "What is 1000 - 387? Answer briefly.", "answer": "613"}
+{"prompt": "What is 512 - 245? Answer briefly.", "answer": "267"}
+{"prompt": "What is 15% of 240? Answer briefly.", "answer": "36"}
+{"prompt": "A shirt costs $40 and is 25% off. What is the new price in dollars? Answer briefly.", "answer": "30"}
+{"prompt": "A train travels 180 km in 3 hours. What is its average speed in km/h? Answer briefly.", "answer": "60"}
+{"prompt": "What is the square root of 196? Answer briefly.", "answer": "14"}
+{"prompt": "How many minutes are there in 7 hours? Answer briefly.", "answer": "420"}
+{"prompt": "What is the capital of Australia? Answer briefly.", "answer": "Canberra"}
+{"prompt": "What is the capital of Canada? Answer briefly.", "answer": "Ottawa"}
+{"prompt": "What is the capital of Turkey? Answer briefly.", "answer": "Ankara"}
+{"prompt": "What is the capital of Morocco? Answer briefly.", "answer": "Rabat"}
+{"prompt": "What is the capital of New Zealand? Answer briefly.", "answer": "Wellington"}
+{"prompt": "What is the capital of Lebanon? Answer briefly.", "answer": "Beirut"}
+{"prompt": "What is the capital of Kazakhstan? Answer briefly.", "answer": "Astana"}
+{"prompt": "What is the chemical symbol for gold? Answer briefly.", "answer": "Au"}
+{"prompt": "What is the chemical symbol for potassium? Answer briefly.", "answer": "K"}
+{"prompt": "What is the chemical symbol for iron? Answer briefly.", "answer": "Fe"}
+{"prompt": "Which planet is the largest in our solar system? Answer briefly.", "answer": "Jupiter"}
+{"prompt": "Which planet is closest to the Sun? Answer briefly.", "answer": "Mercury"}
+{"prompt": "What gas do plants take in for photosynthesis? Answer briefly.", "answer": ["carbon dioxide", "CO2"]}
+{"prompt": "How many bones does a typical adult human have? Answer briefly.", "answer": "206"}
+{"prompt": "What is the hardest natural substance? Answer briefly.", "answer": ["diamond", "diamonds"]}
+{"prompt": "Who wrote the novel 1984? Answer briefly.", "answer": ["George Orwell", "Orwell"]}
+{"prompt": "Who painted the Mona Lisa? Answer briefly.", "answer": ["Leonardo da Vinci", "da Vinci", "Leonardo"]}
+{"prompt": "Who wrote Pride and Prejudice? Answer briefly.", "answer": ["Jane Austen", "Austen"]}
+{"prompt": "In which year did World War II end? Answer briefly.", "answer": "1945"}
+{"prompt": "In which year did the Titanic sink? Answer briefly.", "answer": "1912"}
+{"prompt": "In which year did humans first land on the Moon? Answer briefly.", "answer": "1969"}
+{"prompt": "What is the longest side of a right triangle called? Answer briefly.", "answer": "hypotenuse"}
+{"prompt": "What does CPU stand for? Answer briefly.", "answer": "central processing unit"}
+{"prompt": "What does HTML stand for? Answer briefly.", "answer": ["HyperText Markup Language", "Hyper Text Markup Language"]}
+{"prompt": "What is the binary number 1011 in decimal? Answer briefly.", "answer": "11"}
+{"prompt": "What is the time complexity of binary search? Answer briefly.", "answer": ["O(log n)", "logarithmic"]}
+{"prompt": "Which data structure is last in, first out? Answer briefly.", "answer": ["stack", "a stack"]}
+{"prompt": "What is the currency of Japan? Answer briefly.", "answer": ["yen", "Japanese yen"]}

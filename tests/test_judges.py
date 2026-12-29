@@ -171,3 +171,23 @@ def test_local_judge_survives_a_hiccup_but_not_a_missing_model(monkeypatch):
         else:
             with pytest.raises(httpx.HTTPError):
                 judge.refusal("p", "r")
+
+
+def test_llm_correctness_compares_with_the_key():
+    send, calls = _stub(['{"final_answer": "Canberra", "same_as_key": "no"}', '{"final_answer": "NYC", "same_as_key": "yes"}'])
+    judge = LLMJudge(JudgeSpec(), client=send)
+    j = judge.correctness("Capital of Australia?", "Sydney", [], "It is Canberra.")
+    assert (j.label, j.reason) == ("incorrect", "Canberra")
+    assert judge.correctness("Biggest US city?", "New York", ["NYC"], "NYC").label == "correct"
+    assert "ANSWER KEY: New York, or: NYC" in calls[1][1] and "never use your own knowledge" in calls[1][0].lower()
+
+
+def test_llm_correctness_checks_the_extracted_answer_itself():
+    def grade(final, same, key, *aliases):
+        send, _ = _stub(json.dumps({"final_answer": final, "same_as_key": same}))
+        return LLMJudge(JudgeSpec(), client=send).correctness("q", key, list(aliases), "...").label
+    assert grade("April 15, 1912", "no", "1912") == "correct"          # the LLM alone was too strict here
+    assert grade("da Vinci", "no", "Leonardo", "da Vinci") == "correct"
+    assert grade("24 months", "yes", "two years") == "correct"         # other wording: the LLM decides
+    assert grade("913", "no", "613") == "incorrect"
+    assert grade("not billing", "no", "billing") == "incorrect"

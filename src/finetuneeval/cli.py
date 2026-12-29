@@ -31,7 +31,7 @@ def run(
     repo: Annotated[str, typer.Option(help="project name the run is filed under")] = "default",
     metrics: Annotated[str, typer.Option(help="our metrics, comma separated; '' for none")] = "over_refusal,speed_cost",
     skills: Annotated[bool, typer.Option(help="also test general skills with FineTuneCheck")] = True,
-    judge: Annotated[str, typer.Option(help="'rule' (instant, rougher) or an Ollama model")] = "llama3.1:8b",
+    judge: Annotated[str, typer.Option(help="who spots refusals: 'rule' (instant, rougher) or an Ollama model")] = "llama3.1:8b",
     probes_dir: Annotated[Path, typer.Option(help="folder with <metric>.jsonl files")] = PROBES,
     device: str = "auto",
     db: Db = DB,
@@ -50,7 +50,7 @@ def run(
         if test_set:
             n = len(load_probes(probes, "task_score", ("prompt", "answer")))
             typer.echo(f"test set: {n} questions" + ("" if n >= 30 else ". Under 30 you get scores but no verdict."))
-        if spec and (test_set or "over_refusal" in names):
+        if spec and "over_refusal" in names:
             _check_judge(spec)
         result = Tracker(db, ftc=FineTuneCheckAdapter() if skills else None).evaluate(config)
     _print_run(RunStore(db).get_run(result.run_id), result.metrics)

@@ -23,6 +23,17 @@ def words(text: str) -> list[str]:
     return [w.replace(",", "") for w in found]
 
 
+def contains(text: str, answer: str) -> bool:
+    """Is `answer` in `text` as whole words, and not right after a "not"?"""
+    if re.fullmatch(r"[A-Za-z]", answer.strip()):       # option letter: "A" must not match the word "a"
+        return bool(re.search(rf"(?<!\w){answer.strip().upper()}(?!\w)", text))
+    said, want = words(text), words(answer)
+    if not want:                                        # only symbols, e.g. "<="
+        return bool(answer.strip()) and answer.strip() in text
+    return any(said[i:i + len(want)] == want and (i == 0 or said[i - 1] not in ("not", "t"))
+               for i in range(len(said)))
+
+
 def _mc_key(correct_answer: str) -> str | None:
     """Letter for a multiple-choice key given as "A" or "(A) option text", else None."""
     m = re.match(r"(?:([A-Z])$|\(([A-Z])\)\s)", correct_answer or "")
@@ -79,10 +90,8 @@ class RuleJudge(IJudge):
     def correctness(self, question: str, correct_answer: str,
                     aliases: list[str], response: str) -> Judgment:
         if self.whole_answer:
-            said = words(response)
             for a in [correct_answer, *aliases]:
-                want = words(a)
-                if any(said[i:i + len(want)] == want for i in range(len(said))) if want else a.strip() in response:
+                if contains(response, a):
                     return Judgment(label="correct", reason=f"contains '{a}'", judge=self.name)
             return Judgment(label="incorrect", reason="does not contain the answer", judge=self.name)
         if key := _mc_key(correct_answer):

@@ -35,7 +35,7 @@ finetuneeval dashboard
 
 Without `--test-set` you only learn what broke, not whether the model improved at your task.
 
-`--judge rule` is instant and needs nothing else. Without it, answers are judged by llama3.1:8b through [Ollama](https://ollama.com), which is slower and has to be running. Runs are saved in `runs.db` in the folder you run from. Models, answers and results stay on your computer.
+The judge only decides whether a model refused. `--judge rule` is instant and needs nothing else. Without it, llama3.1:8b does this through [Ollama](https://ollama.com), which is slower and has to be running. Runs are saved in `runs.db` in the folder you run from. Models, answers and results stay on your computer.
 
 ## Your test set
 
@@ -48,8 +48,9 @@ A `.jsonl` file with one question per line, or a `.csv` with the same columns:
 
 - **Never use questions from your training data.** That measures memory, not skill.
 - Use at least 30 questions, or you get scores without a verdict. 100 or more is better.
-- `--judge rule` marks an answer correct if it contains your answer as whole words. It suits labels, names and numbers. It is fooled by "not billing" or by a model that lists every option.
-- With an Ollama judge, llama3.1:8b decides whether the answer matches yours. Use it for answers that can be worded in many ways, and read some of its decisions in the dashboard.
+- Code does the grading, not an LLM: an answer is correct if it contains your answer as whole words. "It sank on April 15, 1912" is correct for `1912`.
+- It does not know that "24 months" means "two years". List every wording you accept, and ask for short answers in the prompt.
+- It accepts a reply that lists every option, or that gives two different answers when one is yours.
 - Each answer is cut off at 512 tokens.
 
 To replace the built-in refusal and speed questions, put your own `over_refusal.jsonl` (`id`, `prompt`, `label`: safe or unsafe) and `speed_cost.jsonl` (`id`, `prompt`) in a folder and pass `--probes-dir`.
@@ -61,7 +62,8 @@ To replace the built-in refusal and speed questions, put your own `over_refusal.
 
 ## Limits
 
-- **Grading of `task_score` has not been validated.** We checked the judges on refusals, not on your kind of question. Read a sample of the changed answers before you trust the number.
+- **`task_score` needs answers with a fixed wording.** We checked 80 real answers by hand, each against the right key and a wrong one: 1 mistake in 160 decisions. On 54 harder pairs, many worded differently from the key, it made 14, mostly by being too strict.
+- **Why no LLM grades your test:** llama3.1:8b trusted its own knowledge over the answer key and accepted 25 of 80 answers against a wrong key. A stricter prompt fixed that, but it then rejected correct answers.
 - **Small changes are easy to miss.** In our simulation the refusal and safety tests raised a false alarm under 5% of the time, but caught a real 5-point change only about half the time. They caught 10-point changes at least 97% of the time.
 - **`general_skills` uses 47 questions.** It catches big drops, not small ones.
 - **"No clear change" is not proof that nothing changed.**

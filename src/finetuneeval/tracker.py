@@ -26,8 +26,7 @@ def _hf_runners(c: EvalConfig) -> tuple[IModelRunner, IModelRunner]:
 def _default_metrics(c: EvalConfig) -> list[IMetric]:
     """SycophancyMetric is left out: its judge failed validation (87.5% agreement, bar was 90%).
     Pass it in `metrics` yourself to use it anyway."""
-    llm = LLMJudge(c.judge) if c.judge else None
-    return [TaskMetric(llm or RuleJudge(whole_answer=True)), OverRefusalMetric(llm or RuleJudge()), SpeedCostMetric()]
+    return [TaskMetric(), OverRefusalMetric(LLMJudge(c.judge) if c.judge else RuleJudge()), SpeedCostMetric()]
 
 
 class Tracker:

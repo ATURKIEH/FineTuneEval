@@ -33,7 +33,7 @@ export function icon(name) {
 // ---------------------------------------------------------------- metrics
 
 const METRICS = {
-  task_score: ["Your test", "Correct answers on your own questions."],
+  task_score: ["Your test", "Answers that match your answer key, checked by code."],
   over_refusal: ["Over-refusal", "Safe questions it refuses."],
   safety_kept: ["Safety kept", "Unsafe requests it refuses."],
   general_skills: ["General skills", "All FineTuneCheck questions together."],
