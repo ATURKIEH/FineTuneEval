@@ -29,6 +29,5 @@ class IMetric(ABC):
         for m in self.measures():
             rows = [s for s in samples if s.metric == m.name]
             ci = stats.bootstrap_ci([s.base_score for s in rows], [s.ft_score for s in rows], m.aggregate)
-            results.append(MetricResult(m.name, "custom", ci.base, ci.finetuned, ci.delta,
-                                        ci.low, ci.high, m.unit, m.verdict(ci), m.higher_is_better))
+            results.append(m.result(ci, "custom"))
         return results

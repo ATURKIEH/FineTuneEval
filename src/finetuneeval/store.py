@@ -15,7 +15,9 @@ from .config import EvalConfig
 from .data import MetricResult, RunStatus, SampleScore
 from .errors import FineTuneEvalError, RunInProgressError, RunNotFoundError
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
+# (version that added it, table, column)
+MIGRATIONS = [(2, "sample_scores", "base_answer"), (2, "sample_scores", "ft_answer"), (3, "metrics", "note")]
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS projects (
     project_id      INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -49,6 +51,7 @@ CREATE TABLE IF NOT EXISTS metrics (
     unit             TEXT NOT NULL,
     verdict          TEXT NOT NULL,
     higher_is_better INTEGER,
+    note             TEXT NOT NULL DEFAULT '',
     UNIQUE (run_id, source, name)
 );
 CREATE TABLE IF NOT EXISTS sample_scores (
@@ -81,10 +84,11 @@ class RunStore:
             version = db.execute("PRAGMA user_version").fetchone()[0]
             if version > SCHEMA_VERSION:
                 raise FineTuneEvalError(f"{self.db_path} was made by a newer version of FineTuneEval")
-            if version == 1:      # version 2 added the answers
-                for column in ("base_answer", "ft_answer"):
-                    db.execute(f"ALTER TABLE sample_scores ADD COLUMN {column} TEXT NOT NULL DEFAULT ''")
-                db.execute("PRAGMA user_version = 2")
+            if version > 0:       # an existing database: add what it is missing
+                for since, table, column in MIGRATIONS:
+                    if version < since:
+                        db.execute(f"ALTER TABLE {table} ADD COLUMN {column} TEXT NOT NULL DEFAULT ''")
+                db.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")
         db = self._connect()
         try:
             db.executescript(SCHEMA)
@@ -143,9 +147,9 @@ class RunStore:
             self._status(db, run_id)
             db.executemany(
                 "INSERT INTO metrics (run_id, name, source, base_value, ft_value, delta, ci_low, ci_high, "
-                "unit, verdict, higher_is_better) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "unit, verdict, higher_is_better, note) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 [(run_id, r.name, r.source, _num(r.base_value), _num(r.ft_value), _num(r.delta),
-                  _num(r.ci_low), _num(r.ci_high), r.unit, r.verdict, r.higher_is_better) for r in results])
+                  _num(r.ci_low), _num(r.ci_high), r.unit, r.verdict, r.higher_is_better, r.note) for r in results])
             db.executemany("INSERT INTO sample_scores (run_id, metric, probe_id, base_score, ft_score, "
                            "base_answer, ft_answer) VALUES (?, ?, ?, ?, ?, ?, ?)",
                            [(run_id, s.metric, s.probe_id, _num(s.base_score), _num(s.ft_score),

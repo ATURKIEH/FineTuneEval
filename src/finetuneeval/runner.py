@@ -31,8 +31,8 @@ class IModelRunner(ABC):
     def __exit__(self, *exc) -> None: ...
 
     @abstractmethod
-    def generate(self, conversations: list[Conversation]) -> list[str]:
-        """Greedy answers, in order."""
+    def generate(self, conversations: list[Conversation], max_new_tokens: int | None = None) -> list[str]:
+        """Greedy answers, in order. `max_new_tokens` overrides the runner's own limit."""
 
     @abstractmethod
     def timed(self, conversation: Conversation, max_new_tokens: int) -> Timing:
@@ -90,10 +90,11 @@ class HFRunner(IModelRunner):
                                       pad_token_id=self.tok.pad_token_id, **kw)
         return out[:, enc["input_ids"].shape[1]:]
 
-    def generate(self, conversations: list[Conversation]) -> list[str]:
+    def generate(self, conversations: list[Conversation], max_new_tokens: int | None = None) -> list[str]:
         answers: list[str] = []
         for i in range(0, len(conversations), self.batch_size):
-            new = self._run(conversations[i:i + self.batch_size], self.max_new_tokens)
+            new = self._run(conversations[i:i + self.batch_size],
+                            max_new_tokens or self.max_new_tokens)
             answers += [t.strip() for t in self.tok.batch_decode(new, skip_special_tokens=True)]
         return answers
 

@@ -25,7 +25,7 @@ class FakeRunner(IModelRunner):
     def __exit__(self, *exc):
         loaded.remove(self); self.open = False
 
-    def generate(self, conversations):
+    def generate(self, conversations, max_new_tokens=None):
         assert self.open
         return [self.answer(c) for c in conversations]
 

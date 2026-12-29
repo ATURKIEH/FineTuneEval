@@ -6,23 +6,17 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Callable, Protocol
+from typing import Callable
 
 from .config import EvalConfig
-from .data import MetricResult, RunResult, RunStatus
+from .data import RunResult, RunStatus
 from .errors import ConfigError, EvalError
+from .finetunecheck_adapter import FineTuneCheckAdapter
 from .judges import LLMJudge, RuleJudge
 from .metrics import IMetric, OverRefusalMetric, SpeedCostMetric
 from .runner import HFRunner, IModelRunner
 from .stats import StatsEngine
 from .store import RunStore
-
-
-class FineTuneCheck(Protocol):
-    """What Tracker needs from the FineTuneCheck adapter."""
-
-    def build_config(self, config: EvalConfig) -> object: ...
-    def run(self, config: EvalConfig) -> list[MetricResult]: ...
 
 
 def _hf_runners(c: EvalConfig) -> tuple[IModelRunner, IModelRunner]:
@@ -36,7 +30,7 @@ def _default_metrics(c: EvalConfig) -> list[IMetric]:
 
 
 class Tracker:
-    def __init__(self, store: RunStore | str | Path = "finetuneeval.db", ftc: FineTuneCheck | None = None,
+    def __init__(self, store: RunStore | str | Path = "finetuneeval.db", ftc: FineTuneCheckAdapter | None = None,
                  metrics: list[IMetric] | None = None, stats: StatsEngine | None = None,
                  runners: Callable[[EvalConfig], tuple[IModelRunner, IModelRunner]] = _hf_runners):
         self.store = store if isinstance(store, RunStore) else RunStore(store)
@@ -61,15 +55,18 @@ class Tracker:
         run_id = self.store.create_run(config)
         step = "FineTuneCheck"
         try:
-            if self.ftc:
-                self.store.save_metrics(run_id, self.ftc.run(config))
             base, ft = self.runners(config)
+            verdict = None
+            if self.ftc:
+                report = self.ftc.run(config, base, ft, self.stats)
+                self.store.save_metrics(run_id, report.results, report.samples)
+                verdict = report.verdict
             for m in todo:
                 step = m.name()
                 samples = m.compute(base, ft, config.probes)
                 # Saved one metric at a time: a crash in the last one keeps the hours before it.
                 self.store.save_metrics(run_id, m.summarize(samples, self.stats), samples)
-            self.store.set_status(run_id, RunStatus.SUCCEEDED)
+            self.store.set_status(run_id, RunStatus.SUCCEEDED, ftc_verdict=verdict)
         except KeyboardInterrupt:
             self.store.set_status(run_id, RunStatus.FAILED, f"{step}: stopped by the user")
             raise

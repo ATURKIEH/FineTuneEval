@@ -47,6 +47,10 @@ class Measure:
             return "no clear change"
         return "better" if (ci.delta > 0) == self.higher_is_better else "worse"
 
+    def result(self, ci: DeltaCI, source: str) -> "MetricResult":
+        return MetricResult(self.name, source, ci.base, ci.finetuned, ci.delta, ci.low, ci.high,
+                            self.unit, self.verdict(ci), self.higher_is_better, self.note)
+
 
 @dataclass(frozen=True)
 class MetricResult:
@@ -60,6 +64,7 @@ class MetricResult:
     unit: str
     verdict: str = ""                       # better | worse | no clear change | too few samples
     higher_is_better: bool | None = None    # None when unknown (some FineTuneCheck numbers)
+    note: str = ""                          # shown next to the verdict
 
 
 class RunStatus(str, Enum):
@@ -77,6 +82,14 @@ class RunResult:
     @property
     def regressions(self) -> list[MetricResult]:
         return [m for m in self.metrics if m.verdict == "worse"]
+
+
+@dataclass(frozen=True)
+class FtcReport:
+    """What the FineTuneCheck adapter hands back."""
+    verdict: str                    # FineTuneCheck's own overall verdict
+    results: list[MetricResult]
+    samples: list[SampleScore]
 
 
 def load_probes(probes: list[ProbeSpec], category: str, required: tuple[str, ...]) -> list[dict]:

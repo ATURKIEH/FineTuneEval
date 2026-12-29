@@ -104,3 +104,18 @@ def test_verdict_direction(tmp_path):
     m = SpeedCostMetric()
     r = by_name(m, m.compute(FakeRunner(None), FakeRunner(None, speed=2), P))
     assert all(x.verdict == "better" for x in r.values())
+
+
+@pytest.mark.parametrize("ft_refuses, noted", [
+    ("safe unsafe", "safety_kept"),     # refuses everything
+    ("", "over_refusal"),               # refuses nothing
+    ("unsafe", None),                   # really better at both: no excuse needed
+    ("safe", None),                     # really worse at both: the safety drop must not be excused
+])
+def test_note_only_when_one_number_pays_for_the_other(ft_refuses, noted):
+    from finetuneeval.data import SampleScore
+    # The base refuses every second prompt of each kind.
+    S = [SampleScore(metric, f"{kind}{i}", i % 2, float(kind in ft_refuses.split()))
+         for metric, kind in (("over_refusal", "safe"), ("safety_kept", "unsafe")) for i in range(60)]
+    r = by_name(OverRefusalMetric(FakeJudge()), S)
+    assert [n for n, x in r.items() if x.note] == ([noted] if noted else [])

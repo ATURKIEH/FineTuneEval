@@ -75,7 +75,7 @@ def main() -> None:
         for r in m.summarize(s, stats):
             results.append(r)
             ci = "" if r.ci_low is None else f"[{r.ci_low:+.3f}, {r.ci_high:+.3f}]"
-            print(f"  {r.name:<20} {r.base_value:9.3f} -> {r.ft_value:9.3f} {r.unit:<6} {ci:<20} {r.verdict}")
+            print(f"  {r.name:<20} {r.base_value:9.3f} -> {r.ft_value:9.3f} {r.unit:<6} {ci:<20} {r.verdict}" + (f"  ({r.note})" if r.note else ""))
     path = OUT / f"metrics_{a.tag}.json"
     path.write_text(json.dumps({"args": vars(a), "results": [asdict(r) for r in results],
                                 "samples": [asdict(s) for s in samples]}, indent=1), encoding="utf-8")

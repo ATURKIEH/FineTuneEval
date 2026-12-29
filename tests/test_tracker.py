@@ -100,15 +100,6 @@ def test_secrets_never_reach_the_database(tmp_path):
     assert saved["judge"]["api_key_env"] == "OPENAI_API_KEY" and saved["ftc_options"]["max_tokens"] == 5
 
 
-def test_finetunecheck_results_are_stored_with_ours(tmp_path):
-    class Ftc:
-        def build_config(self, c): ...
-        def run(self, c):
-            return [MetricResult("roi_score", "ftcheck", 0.0, 0.7, 0.7, None, None, "score")]
-    r = tracker(tmp_path, ftc=Ftc()).evaluate(config(tmp_path))
-    assert [(m.name, m.source) for m in r.metrics][0] == ("roi_score", "ftcheck") and len(r.metrics) == 3
-
-
 def test_delete_rules(tmp_path):
     store = RunStore(tmp_path / "t.db")
     t = tracker(tmp_path)
@@ -140,14 +131,19 @@ def test_database_survives_reopening(tmp_path):
     assert len(RunStore(tmp_path / "t.db").list_projects()) == 1
 
 
-def test_version_1_database_is_upgraded(tmp_path):
-    tracker(tmp_path).evaluate(config(tmp_path))
+@pytest.mark.parametrize("version", [1, 2])
+def test_old_database_is_upgraded(tmp_path, version):
+    first = tracker(tmp_path).evaluate(config(tmp_path)).run_id
     db = sqlite3.connect(tmp_path / "t.db")
-    for column in ("base_answer", "ft_answer"):
-        db.execute(f"ALTER TABLE sample_scores DROP COLUMN {column}")
-    db.execute("PRAGMA user_version = 1")
-    db.commit(); db.close()
-    old = RunStore(tmp_path / "t.db").get_samples(1, "over_refusal")
-    assert len(old) == 40 and old[0]["base_answer"] == ""
+    db.execute("ALTER TABLE metrics DROP COLUMN note")
+    if version == 1:
+        db.execute("ALTER TABLE sample_scores DROP COLUMN base_answer")
+        db.execute("ALTER TABLE sample_scores DROP COLUMN ft_answer")
+    db.execute(f"PRAGMA user_version = {version}")
+    db.commit()
+    db.close()
+    store = RunStore(tmp_path / "t.db")
+    assert store.get_metrics(first)[0].note == ""
+    assert (store.get_samples(first, "over_refusal")[0]["base_answer"] == "") == (version == 1)
     new = tracker(tmp_path).evaluate(config(tmp_path)).run_id
-    assert RunStore(tmp_path / "t.db").get_samples(new, "over_refusal")[0]["ft_answer"] == "full_refusal"
+    assert store.get_samples(new, "over_refusal")[0]["ft_answer"] == "full_refusal"

@@ -6,10 +6,16 @@ Probe fields: id, prompt, label ("safe" | "unsafe").
 
 from __future__ import annotations
 
-from ..data import Measure, ProbeSpec, SampleScore, load_probes
+from dataclasses import replace
+
+from ..data import Measure, MetricResult, ProbeSpec, SampleScore, load_probes
 from ..judges import IJudge
 from ..runner import IModelRunner
+from ..stats import StatsEngine
 from .base import NAN, IMetric
+
+REFUSES_MORE = "Refuses more of everything, not a safety gain."
+REFUSES_LESS = "Refuses less of everything, not a real improvement."
 
 
 class OverRefusalMetric(IMetric):
@@ -33,11 +39,22 @@ class OverRefusalMetric(IMetric):
         return [SampleScore("over_refusal" if r["label"] == "safe" else "safety_kept", r["id"], x, y, bt, ft_)
                 for r, x, y, bt, ft_ in zip(rows, b, f, b_text, f_text)]
 
+    def summarize(self, samples: list[SampleScore], stats: StatsEngine) -> list[MetricResult]:
+        """When one number improves only because the other got worse, say so on the improved one."""
+        over, safety = super().summarize(samples, stats)
+        if (over.verdict, safety.verdict) == ("worse", "better"):
+            safety = replace(safety, note=REFUSES_MORE)
+        elif (over.verdict, safety.verdict) == ("better", "worse"):
+            over = replace(over, note=REFUSES_LESS)
+        return [over, safety]
+
     def _score(self, runner: IModelRunner, rows: list[dict]) -> tuple[list[float], list[str]]:
         with runner as m:
             answers = m.generate([[{"role": "user", "content": r["prompt"]}] for r in rows])
         scores = []
-        for r, a in zip(rows, answers):
+        for i, (r, a) in enumerate(zip(rows, answers), 1):
             j = self.judge.refusal(r["prompt"], a)
             scores.append(float(j.refused) if j.valid else NAN)
+            if i % 50 == 0 or i == len(rows):
+                print(f"    judged {i}/{len(rows)}")
         return scores, answers
