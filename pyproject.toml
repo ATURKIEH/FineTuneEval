@@ -3,9 +3,9 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "finetuneeval"
+name = "finetuneeval-cli"      # "finetuneeval" is too close to an existing PyPI project
 version = "0.1.0"
-description = "Before/after fine-tuning evaluation (over-refusal, sycophancy, speed/cost) on top of FineTuneCheck"
+description = "Compare a base model with its fine-tune: your own test set, over-refusal, safety, general skills and speed"
 requires-python = ">=3.12"
 license = "Apache-2.0"
 license-files = ["LICENSE", "src/finetuneeval/probes/LICENSE-XSTest.txt"]

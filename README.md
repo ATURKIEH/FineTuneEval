@@ -15,8 +15,10 @@ Did your fine-tune get better at its job, and did it break anything else? FineTu
 Python 3.12 or newer.
 
 ```
-pip install finetuneeval
+pip install finetuneeval-cli
 ```
+
+The command and the Python import are both `finetuneeval`.
 
 For an NVIDIA or AMD GPU, install the matching [PyTorch](https://pytorch.org/get-started/locally/) build first. On Windows a plain install gets the CPU version.
 
